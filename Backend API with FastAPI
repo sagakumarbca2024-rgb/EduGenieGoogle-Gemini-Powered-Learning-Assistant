@@ -1,0 +1,92 @@
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel
+from typing import List, Dict, Any, Optional
+
+# Import custom module logic
+import explanation_module
+import qna
+import summary_module
+import quiz_module
+import learning_path
+
+app = FastAPI(
+    title="EduGenie Learning Assistant API",
+    description="RESTful API endpoints for EduGenie AI capabilities",
+    version="1.0.0"
+)
+
+# Pydantic Request Models
+class ContentRequest(BaseModel):
+    content: str
+
+class TopicRequest(BaseModel):
+    topic: str
+
+# 1. Q&A Endpoint (GET /qa)
+@app.get("/qa")
+async def get_question_answer(question: str = Query(..., description="The user's educational question")):
+    if not question.strip():
+        raise HTTPException(status_code=400, detail="Question parameter cannot be empty.")
+    
+    answer = qna.answer_question_with_gemini(question)
+    return {
+        "status": "success",
+        "question": question,
+        "answer": answer
+    }
+
+# 2. Concept Explanation Endpoint (POST /explain)
+@app.post("/explain")
+async def explain_concept(request: TopicRequest):
+    if not request.topic.strip():
+        raise HTTPException(status_code=400, detail="Topic field cannot be empty.")
+    
+    explanation = explanation_module.explain_topic(request.topic)
+    return {
+        "status": "success",
+        "topic": request.topic,
+        "explanation": explanation
+    }
+
+# 3. Summarization Endpoint (POST /summarize)
+@app.post("/summarize")
+async def summarize_content(request: ContentRequest):
+    if not request.content.strip():
+        raise HTTPException(status_code=400, detail="Content field cannot be empty.")
+    
+    summary = summary_module.summarize_text(request.content)
+    return {
+        "status": "success",
+        "original_text": request.content,
+        "summary": summary
+    }
+
+# 4. Quiz Generation Endpoint (POST /quiz)
+@app.post("/quiz")
+async def generate_quiz_questions(request: ContentRequest):
+    if not request.content.strip():
+        raise HTTPException(status_code=400, detail="Content passage cannot be empty.")
+    
+    quiz_data = quiz_module.generate_quiz(request.content)
+    
+    # Check if module returned error dictionary inside list
+    if isinstance(quiz_data, list) and len(quiz_data) > 0 and "error" in quiz_data[0]:
+        raise HTTPException(status_code=500, detail=quiz_data[0]["error"])
+
+    return {
+        "status": "success",
+        "quiz": quiz_data
+    }
+
+# 5. Learning Recommendation Endpoint (GET /learn/recommendations)
+@app.get("/learn/recommendations")
+async def get_learning_path(topic: str = Query(..., description="The topic to generate a learning path for")):
+    if not topic.strip():
+        raise HTTPException(status_code=400, detail="Topic parameter cannot be empty.")
+    
+    recommendation = learning_path.get_learning_recommendations(topic)
+    return {
+        "status": "success",
+        "topic": topic,
+        "learning_path": recommendation
+    }
