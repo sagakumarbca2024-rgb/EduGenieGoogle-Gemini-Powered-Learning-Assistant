@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduGenie Learning Assistant</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Welcome to EduGenie 🧞‍♂️</h1>
+        <p class="subtitle">Your personal AI tutor for learning support!</p>
+
+        <!-- 1. Question Answering Form -->
+        <form id="qaForm">
+            <label><strong>Ask EduGenie a Question:</strong></label><br><br>
+            <input type="text" id="question" placeholder="Why is the sky blue?" required>
+            <button type="submit">Get Answer</button>
+        </form>
+        <div id="qaResult" class="output"></div>
+
+        <!-- 2. Concept Explanation Form -->
+        <form id="explainForm">
+            <label><strong>Need an Explanation?</strong></label><br><br>
+            <input type="text" id="topic" placeholder="Photosynthesis" required>
+            <button type="submit">Explain</button>
+        </form>
+        <div id="explanationResult" class="output"></div>
+
+        <!-- 3. Text Summarization Form -->
+        <form id="summaryForm">
+            <label><strong>Summarize a Paragraph:</strong></label><br><br>
+            <textarea id="summaryText" rows="4" placeholder="Paste long content to summarize" required></textarea>
+            <button type="submit">Summarize</button>
+        </form>
+        <div id="summaryResult" class="output"></div>
+
+        <!-- 4. Quiz Generation Form -->
+        <form id="quizForm">
+            <label><strong>Generate a Quiz:</strong></label><br><br>
+            <textarea id="quizText" rows="4" placeholder="Paste reading passage here..." required></textarea>
+            <button type="submit">Generate Quiz</button>
+        </form>
+        <div id="quizResult" class="output"></div>
+
+        <!-- 5. Learning Path Recommendations Form -->
+        <form id="recommendForm">
+            <label><strong>Get Learning Recommendations:</strong></label><br><br>
+            <input type="text" id="recommendTopic" placeholder="Machine Learning for Beginners" required>
+            <button type="submit">Get Path</button>
+        </form>
+        <div id="recommendResult" class="output"></div>
+    </div>
+
+    <script>
+        // Helper function to handle POST requests and real-time updates
+        async function handlePostRequest(endpoint, payload, outputElementId) {
+            const outputDiv = document.getElementById(outputElementId);
+            outputDiv.style.display = 'block';
+            outputDiv.innerText = 'Thinking... 🧞‍♂️';
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    if (data.answer) outputDiv.innerText = data.answer;
+                    else if (data.explanation) outputDiv.innerText = data.explanation;
+                    else if (data.summary) outputDiv.innerText = data.summary;
+                    else if (data.learning_path) outputDiv.innerText = data.learning_path;
+                    else if (data.quiz) outputDiv.innerText = JSON.stringify(data.quiz, null, 2);
+                    else outputDiv.innerText = JSON.stringify(data, null, 2);
+                } else {
+                    outputDiv.innerText = `Error: ${data.detail || 'Failed to generate response.'}`;
+                }
+            } catch (error) {
+                outputDiv.innerText = `Network Error: ${error.message}`;
+            }
+        }
+
+        // 1. QnA POST Request
+        document.getElementById('qaForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const question = document.getElementById('question').value;
+            handlePostRequest('/qa', { content: question }, 'qaResult');
+        });
+
+        // 2. Explanation POST Request
+        document.getElementById('explainForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const topic = document.getElementById('topic').value;
+            handlePostRequest('/explain', { topic: topic }, 'explanationResult');
+        });
+
+        // 3. Summarization POST Request
+        document.getElementById('summaryForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const content = document.getElementById('summaryText').value;
+            handlePostRequest('/summarize', { content: content }, 'summaryResult');
+        });
+
+        // 4. Quiz Generation POST Request
+        document.getElementById('quizForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const content = document.getElementById('quizText').value;
+            handlePostRequest('/quiz', { content: content }, 'quizResult');
+        });
+
+        // 5. Learning Path Recommendations POST Request
+        document.getElementById('recommendForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const topic = document.getElementById('recommendTopic').value;
+            handlePostRequest('/learn/recommendations', { topic: topic }, 'recommendResult');
+        });
+    </script>
+</body>
+</html>
