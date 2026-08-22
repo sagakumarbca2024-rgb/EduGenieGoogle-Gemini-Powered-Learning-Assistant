@@ -1,0 +1,26 @@
+import os
+import sys
+import warnings
+import uvicorn
+
+# Suppress PyTorch Dynamo / optree FutureWarnings shown in the terminal startup
+warnings.filterwarnings("ignore", category=FutureWarning)
+
+def main():
+    # Verify environment file exists before booting server
+    if not os.path.exists(".env"):
+        print("⚠️ Warning: .env file not found. Ensure GEMINI_API_KEY is set in your environment.")
+
+    print("🚀 Starting EduGenie FastAPI Application...")
+    
+    # Programmatic startup matching terminal execution: uvicorn main:app --reload
+    uvicorn.run(
+        "main:app",
+        host="127.0.0.1",
+        port=8000,
+        reload=True,
+        log_level="info"
+    )
+
+if __name__ == "__main__":
+    main()
