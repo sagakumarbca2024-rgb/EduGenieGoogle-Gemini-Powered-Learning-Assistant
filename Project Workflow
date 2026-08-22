@@ -1,0 +1,40 @@
+import os
+import google.generativeai as genai
+from fastapi import FastAPI, Request, Form
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+# Configure Gemini API
+genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+model = genai.GenerativeModel('gemini-1.5-flash')
+
+app = FastAPI(title="EduGenie Learning Assistant")
+
+# Mount static files and templates
+app.mount("/static", StaticFiles(directory="static"), name="static")
+templates = Jinja2Templates(directory="templates")
+
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    return templates.TemplateResponse("index.html", {"request": request, "response": None})
+
+@app.post("/", response_class=HTMLResponse)
+async def ask_edugenie(request: Request, question: str = Form(...)):
+    try:
+        # Add an educational prompt wrapper
+        prompt = f"You are EduGenie, a helpful and encouraging AI learning assistant. Answer this query clearly: {question}"
+        gemini_response = model.generate_content(prompt)
+        ai_text = gemini_response.text
+    except Exception as e:
+        ai_text = f"Oops! EduGenie encountered an error: {str(e)}"
+    
+    return templates.TemplateResponse("index.html", {
+        "request": request, 
+        "question": question, 
+        "response": ai_text
+    })
