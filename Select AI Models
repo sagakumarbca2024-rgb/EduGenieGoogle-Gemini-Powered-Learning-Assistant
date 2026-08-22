@@ -1,0 +1,16 @@
+import os
+import google.generativeai as genai
+from dotenv import load_dotenv
+
+load_dotenv()
+genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+
+def generate_quiz(topic_text: str) -> str:
+    """Generates multiple choice quizzes using Gemini 1.5 Pro."""
+    try:
+        model = genai.GenerativeModel('gemini-1.5-pro')
+        prompt = f"Create a 3-question multiple-choice quiz (with options A, B, C, D and correct answers indicated at the bottom) based on this topic:\n\n{topic_text}"
+        response = model.generate_content(prompt)
+        return response.text
+    except Exception as e:
+        return f"Quiz Generation Error: {str(e)}"
